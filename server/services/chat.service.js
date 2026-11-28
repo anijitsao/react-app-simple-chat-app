@@ -138,6 +138,8 @@ const updateRoom = async (req, res) => {
 
   try {
     connection = connectDB(MongoClient, URI_TO_CONNECT_MONGODB);
+    // required for bulk ops
+    await connection.connect();
     const db = await selectDB(connection, DB_NAME);
     console.log("params received", req.params);
     console.log("body of the req", req.body);
@@ -154,7 +156,7 @@ const updateRoom = async (req, res) => {
     // put them all in ops Promises
     for (let i = 0; i < allMessages.length; i++) {
       ops.push(
-        await bulk.find({ _id: ObjectId(allMessages[i].roomId) }).updateOne({
+        await bulk.find({ _id: new ObjectId(allMessages[i].roomId) }).updateOne({
           $set: { lastMessage: allMessages[i] },
           $push: { messages: allMessages[i] },
         }),
@@ -163,12 +165,12 @@ const updateRoom = async (req, res) => {
 
     // execute all of them in bulk
     const result = await bulk.execute();
-    console.log("Modified docs: ", result.nModified);
-    sendResponse(res, SUCCESS, { nModified: result.nModified });
+    console.log("Modified docs: ", result.modifiedCount);
+    res && sendResponse(res, SUCCESS, { nModified: result.modifiedCount });
   } catch (error) {
     console.log("Unable to update rooms with messages", error);
     output = { error: { message: error.message } };
-    sendResponse(res, SERVER_ERR, output);
+    res && sendResponse(res, SERVER_ERR, output);
   } finally {
     await closeConnection(connection);
   }
@@ -191,11 +193,10 @@ const updateRoomReadStatus = async (req, res) => {
       );
 
     output = { ...output, nModified: docs.result.nModified };
-    sendResponse(res, SUCCESS, output);
+    console.log("Modified", docs.result.nModified);
   } catch (error) {
     console.log("Unable to change the read status", error);
     output = { error: { message: error.message } };
-    sendResponse(res, SERVER_ERR, output);
   } finally {
     closeConnection(connection);
   }

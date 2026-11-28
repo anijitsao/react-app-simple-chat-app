@@ -46,7 +46,7 @@ const WriteMessage = (props) => {
       className="msg-write-div"
       disabled={props.isDisabled}
       onChange={handleChange}
-      onKeyPress={sendMessage}
+      onKeyDown={sendMessage}
       value={writeMessageData.message}
     />
   );
